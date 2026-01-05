@@ -97,13 +97,20 @@ public class SecurityConfig {
                         // 🔓 ROTAS PÚBLICAS
                         .requestMatchers(
                                 "/health",
-                                "/webhook/**",     // Meta / Facebook / Instagram
+                                "/webhook/**",
                                 "/sentiment/**",
                                 "/sentiments/**",
                                 "/batch/**",
                                 "/estado/**",
                                 "/feedbacks/**",
-                                "/notifications/alerts"
+                                "/notifications/alerts",
+                                // --- CORREÇÕES PARA O SWAGGER ABAIXO ---
+                                "/v3/api-docs/**",         // Caminho dos arquivos JSON/YAML da API
+                                "/swagger-ui/**",          // Recursos da interface (JS, CSS, etc)
+                                "/swagger-ui.html",        // Página principal do Swagger UI
+                                "/swagger-resources/**",   // Recursos adicionais (opcional)
+                                "/webjars/**"              // Bibliotecas estáticas do Swagger
+
                         ).permitAll()
 
                         // 🔒 Demais rotas exigem autenticação
