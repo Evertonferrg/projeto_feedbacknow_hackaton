@@ -102,7 +102,8 @@ public class SecurityConfig {
                                 "/sentiments/**",
                                 "/batch/**",
                                 "/estado/**",
-                                "/feedbacks/**"
+                                "/feedbacks/**",
+                                "/notifications/alerts"
                         ).permitAll()
 
                         // 🔒 Demais rotas exigem autenticação
