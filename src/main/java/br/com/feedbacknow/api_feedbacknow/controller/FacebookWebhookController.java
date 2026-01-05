@@ -17,7 +17,6 @@ import java.util.List;
 @Slf4j
 @RestController
 @RequestMapping("/webhook")
-@CrossOrigin(origins = "*")
 public class FacebookWebhookController {
 
     private final SentimentService sentimentService;

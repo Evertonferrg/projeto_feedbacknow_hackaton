@@ -15,6 +15,7 @@
     import java.time.LocalDateTime;
     import java.util.List;
     import java.util.Optional;
+    import java.util.stream.Collectors;
 
     @Service
     public class SentimentService {
@@ -27,6 +28,12 @@
             this.repository = repository;
             this.alertService = alertService;
 
+        }
+        public List<SentimentoResponse> listarTodosSemPagina() {
+            return repository.findAll()
+                    .stream()
+                    .map(this::mapToResponse)
+                    .collect(Collectors.toList());
         }
 
         // ==========================
