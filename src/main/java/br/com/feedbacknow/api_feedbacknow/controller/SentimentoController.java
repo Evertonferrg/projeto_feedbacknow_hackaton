@@ -23,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 
 @RestController
@@ -178,6 +179,17 @@ public class SentimentoController  {
         this.batchService = batchService;
     }
 
+    //criar
+    public ResponseEntity<SentimentoResponse> criar(
+            @RequestBody SentimentoResponse request,
+            @RequestParam(required = false, defaultValue = "MANUAl") String origem
+    ){
+        SentimentoResponse response = sentimentService.saveSentiment(request, origem);
+        return ResponseEntity.ok(response);
+    }
+
+
+
     // Envia o comentario para a api Flask
     @PostMapping("/sentiment")
     public ResponseEntity<SentimentoResponse> analyze(@Valid @RequestBody SentimentoRequest request) {
@@ -231,7 +243,10 @@ public class SentimentoController  {
     // LISTA REGISTRO DO BANCO POR ID
     @GetMapping("sentiment/{id}")
     public ResponseEntity<SentimentoResponse> buscarPorId(@PathVariable Long id) {
-        return sentimentService.buscarPorId(id)
+
+        Optional<SentimentoResponse> response = sentimentService.buscarPorId(id);
+
+        return response
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

@@ -9,6 +9,8 @@ import org.springframework.stereotype.Repository;
 
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface SentimentRepository extends JpaRepository<SentimentEntity, Long> {
@@ -23,5 +25,17 @@ public interface SentimentRepository extends JpaRepository<SentimentEntity, Long
     // Busca todos os registros que possuem o sentimento x
     Page<SentimentEntity> findBySentimento(SentimentType sentimento, Pageable pageable);
 
+    Page<SentimentEntity> findByVisibleTrueAndDeletedFalse(Pageable pageable);
 
+    List<SentimentEntity> findByVisibleTrueAndDeletedFalse();
+
+    Optional<SentimentEntity> findByIdAndDeletedFalse(Long id);
+
+    Page<SentimentEntity> findBySentimentoAndVisibleTrueAndDeletedFalse(
+            SentimentType sentimento,
+            Pageable pageable
+    );
+
+
+    List<SentimentEntity> findBySentimentoAndCriadoEmAfter(SentimentType sentimento, LocalDateTime data);
 }
