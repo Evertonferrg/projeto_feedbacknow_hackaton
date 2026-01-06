@@ -94,7 +94,8 @@ public class BatchService {
                                 entity.getSentimento().name(),
                                 entity.getProbabilidade(),
                                 featuresList, // Agora retorna as topFeatures corretamente!
-                                entity.getCriadoEm()
+                                entity.getCriadoEm(),
+                                entity.getOrigem()
                         );
                     })
                     .toList();

@@ -30,6 +30,10 @@ public class SentimentEntity {
     @Column(nullable = true)
     private String topFeatures;
 
+    // ADICIONE ESTA LINHA AQUI:
+    @Column(name = "origem")
+    private String origem;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime criadoEm;

@@ -1,6 +1,7 @@
     package br.com.feedbacknow.api_feedbacknow.service;
 
     import br.com.feedbacknow.api_feedbacknow.domain.SentimentType;
+    import br.com.feedbacknow.api_feedbacknow.dto.AlertaDTO;
     import br.com.feedbacknow.api_feedbacknow.dto.SentimentoResponse;
     import br.com.feedbacknow.api_feedbacknow.dto.StatsResponse;
     import br.com.feedbacknow.api_feedbacknow.domain.SentimentEntity;
@@ -39,7 +40,7 @@
         // ==========================
         // MÉTODOS EXISTENTES
         // ==========================
-        public SentimentoResponse saveSentiment(SentimentoResponse response) {
+        public SentimentoResponse saveSentiment(SentimentoResponse response, String origem) {
 
             SentimentType tipo = SentimentType.valueOf(response.sentimento().toUpperCase());
 
@@ -51,22 +52,25 @@
             SentimentEntity entity = new SentimentEntity();
             entity.setComentario(response.comentario());
             entity.setSentimento(tipo);
+
+            // AGORA VAI FUNCIONAR:
+            entity.setOrigem(origem);
+
             entity.setProbabilidade(response.probabilidade());
             entity.setCriadoEm(LocalDateTime.now());
             entity.setTopFeatures(topFeaturesString);
 
             SentimentEntity salva = repository.save(entity);
 
-            // 🔥 CRIA UM NOVO DTO (imutável)
             return new SentimentoResponse(
                     salva.getId(),
                     salva.getComentario(),
                     salva.getSentimento().name(),
                     salva.getProbabilidade(),
                     response.topFeatures(),
-                    salva.getCriadoEm()
+                    salva.getCriadoEm(),
+                    entity.getOrigem()
             );
-
         }
 
         public StatsResponse obterEstatisticas(Integer dias) {
@@ -115,8 +119,10 @@
                     entity.getComentario(),
                     entity.getSentimento().name(),
                     entity.getProbabilidade(),
+                    // Verifica se existem features e transforma a String em Lista
                     entity.getTopFeatures() != null ? List.of(entity.getTopFeatures().split(",")) : null,
-                    entity.getCriadoEm()
+                    entity.getCriadoEm(),
+                    entity.getOrigem()
             );
         }
 
@@ -128,7 +134,9 @@
                 String commentId,
                 String postId,
                 String userId,
-                String username
+                String username,
+                String origem
+
         ) {
             String texto = comentario.toLowerCase();
 
@@ -156,10 +164,22 @@
                     sentimento,
                     probabilidade,
                     features,
+                    LocalDateTime.now(),
+                    origem
+            );
+
+            saveSentiment(response, origem);
+
+            // cria o alerta especial para o react
+            AlertaDTO alerta = new AlertaDTO(
+                    comentario,
+                    sentimento,
+                    origem,
                     LocalDateTime.now()
             );
 
-            saveSentiment(response);
+            //envia o alerta
+            alertService.enviarAlerta(alerta);
 
             System.out.println("💬 Comentário analisado e salvo: " + comentario);
         }

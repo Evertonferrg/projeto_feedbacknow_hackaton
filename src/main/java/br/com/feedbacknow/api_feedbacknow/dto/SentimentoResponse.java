@@ -10,7 +10,8 @@ public record SentimentoResponse(
         String sentimento,
         Double probabilidade,
         List<String> topFeatures,
-        LocalDateTime criadoEm
+        LocalDateTime criadoEm,
+        String origem
 ) {
 
 }

@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 
@@ -56,6 +57,12 @@ public class FacebookWebhookController {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
 
+    @GetMapping("/alerts")
+    public SseEmitter streamAlerts() {
+        log.info("🔌 Novo cliente se conectando ao canal de alertas...");
+        return alertService.registerEmitter();
+    }
+
     /**
      * Recebimento de Eventos (POST)
      * Processa comentários do Instagram e Facebook.
@@ -63,51 +70,61 @@ public class FacebookWebhookController {
     @PostMapping
     public ResponseEntity<String> receiveWebhook(@RequestBody String payload) {
         log.info("📩 Novo evento recebido.");
-        log.info("📦 CONTEÚDO BRUTO: [{}]", payload);
 
         try {
             ObjectMapper mapper = new ObjectMapper();
             JsonNode root = mapper.readTree(payload);
 
-            String objectType = root.path("object").asText();
+            String objectType = root.path("object").asText("");
             log.info("ℹ️ Recebido objeto do tipo: {}", objectType);
+
+            // --- TRADUÇÃO DA ORIGEM ---
+            String origemFinal;
+            if ("page".equalsIgnoreCase(objectType)) {
+                origemFinal = "FACEBOOK";
+            } else if ("instagram".equalsIgnoreCase(objectType)) {
+                origemFinal = "INSTAGRAM";
+            } else {
+                origemFinal = objectType.toUpperCase(); // Fallback caso seja outro valor
+            }
 
             JsonNode entries = root.path("entry");
             for (JsonNode entry : entries) {
                 JsonNode changes = entry.path("changes");
 
-                if (changes.isMissingNode() || !changes.isArray()) {
-                    log.info("pula o resto: Evento de notificação de alteração recebido.");
-                    continue;
-                }
+                if (changes.isMissingNode() || !changes.isArray()) continue;
 
                 for (JsonNode change : changes) {
                     JsonNode value = change.path("value");
+
+                    // Pega o texto (Instagram usa 'text', Facebook usa 'message')
                     String texto = value.has("text") ? value.get("text").asText() : value.path("message").asText("");
 
-                    if (texto.isEmpty()) {
-                        log.info("pula o resto: Campo de texto está vazio.");
-                        continue;
-                    }
+                    if (texto.isEmpty()) continue;
 
-                    log.info("✅ Comentário real identificado: {}", texto);
+                    log.info("✅ Comentário identificado para {}: {}", origemFinal, texto);
 
-                    // Extração de dados para o service
                     JsonNode from = value.path("from");
                     String userId = from.path("id").asText("N/A");
                     String username = from.has("username") ? from.get("username").asText() : from.path("name").asText("N/A");
                     String commentId = value.path("id").asText("N/A");
 
-                    // Chame seus services aqui
-                    sentimentService.analisarSentimento(texto, commentId, objectType.toUpperCase(), userId, username);
+                    // Agora passamos a origemFinal (FACEBOOK ou INSTAGRAM)
+                    sentimentService.analisarSentimento(
+                            texto,
+                            commentId,
+                            "POST_ID_GENERICO",
+                            userId,
+                            username,
+                            origemFinal);
                 }
             }
             return ResponseEntity.ok("EVENT_RECEIVED");
         } catch (Exception e) {
-            log.error("❌ Erro: {}", e.getMessage());
-            return ResponseEntity.ok("RECEIVED_WITH_LOG_ERROR");
+            log.error("❌ Erro no Webhook: {}", e.getMessage());
+            return ResponseEntity.ok("ERROR");
         }
-    } // FECHA O RECEIVEWEBHOOK AQUI
+    }
 
     // AGORA SIM, O MÉTODO DE LISTAGEM FORA DO POST
     @GetMapping("/dados")

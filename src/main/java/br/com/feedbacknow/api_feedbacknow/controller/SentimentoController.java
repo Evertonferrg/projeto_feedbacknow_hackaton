@@ -188,7 +188,7 @@ public class SentimentoController  {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
         }
         // 2. SALVA e CAPTURA o novo objeto que o Service criou com os dados do banco
-        SentimentoResponse responseSalva = sentimentService.saveSentiment(responseIA);
+        SentimentoResponse responseSalva = sentimentService.saveSentiment(responseIA, "Manual");
 
         // 3. RETORNA o objeto que tem o ID (responseSalva) e não o original (responseIA)
         return ResponseEntity.status(HttpStatus.CREATED).body(responseSalva);
