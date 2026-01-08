@@ -1,28 +1,34 @@
 package br.com.feedbacknow.api_feedbacknow.config;
 
+import br.com.feedbacknow.api_feedbacknow.security.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
+
 import java.util.List;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+    private final JwtAuthenticationFilter jwtFilter;
+
+    public SecurityConfig(JwtAuthenticationFilter jwtFilter){
+        this.jwtFilter = jwtFilter;
+    }
 
     // 🔴 Retorno JSON padronizado para erro 401
     @Bean
@@ -36,22 +42,19 @@ public class SecurityConfig {
         };
     }
 
-    // 🌍 CORS GLOBAL — compatível com React, ngrok e Meta
+    // CORS GLOBAL — compatível com React, ngrok e Meta
     @Bean
     public CorsFilter corsFilter() {
 
         CorsConfiguration config = new CorsConfiguration();
 
-        // 🔑 necessário para cookies, auth headers, etc.
+        // necessário para cookies, auth headers, etc.
         config.setAllowCredentials(true);
 
-        // ✅ ESSENCIAL: usar patterns (NUNCA allowedOrigins("*"))
         config.setAllowedOriginPatterns(List.of("*"));
 
-        // Métodos permitidos
         config.addAllowedMethod("*");
 
-        // Headers permitidos
         config.addAllowedHeader("*");
 
         // Cache do preflight
@@ -64,31 +67,29 @@ public class SecurityConfig {
         return new CorsFilter(source);
     }
 
-    // 🔐 CONFIGURAÇÃO PRINCIPAL DE SEGURANÇA
+    // CONFIGURAÇÃO PRINCIPAL DE SEGURANÇA
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
         http
-                // ✅ Ativa o CORS global acima
+                // Ativa o CORS global acima
                 .cors(Customizer.withDefaults())
 
-                // 🔓 CSRF desativado (API REST)
+                //  CSRF desativado (API REST)
                 .csrf(csrf -> csrf.disable())
 
-                // 🔐 API sem sessão
+                // API sem sessão
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
 
-                // 🔐 HTTP Basic (ambiente de dev/teste)
-                .httpBasic(Customizer.withDefaults())
 
-                // 🔴 Resposta JSON para 401
+                // Resposta JSON para 401
                 .exceptionHandling(ex ->
                         ex.authenticationEntryPoint(authenticationEntryPoint())
                 )
 
-                // 🔐 CONTROLE DE ROTAS
+                //  CONTROLE DE ROTAS
                 .authorizeHttpRequests(auth -> auth
 
                         // Preflight CORS
@@ -97,6 +98,7 @@ public class SecurityConfig {
                         // 🔓 ROTAS PÚBLICAS
                         .requestMatchers(
                                 "/health",
+                                "/auth/login",
                                 "/webhook/**",
                                 "/sentiment/**",
                                 "/sentiments/**",
@@ -113,23 +115,22 @@ public class SecurityConfig {
 
                         ).permitAll()
 
-                        // 🔒 Demais rotas exigem autenticação
+                        //  Demais rotas exigem autenticação
                         .anyRequest().authenticated()
-                );
+                )
+
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+
 
         return http.build();
     }
 
-    // 🔐 Usuário em memória (apenas DEV)
     @Bean
-    public UserDetailsService userDetailsService() {
-
-        UserDetails admin = User
-                .withUsername("admin")
-                .password("{noop}123456")
-                .roles("ADMIN")
-                .build();
-
-        return new InMemoryUserDetailsManager(admin);
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration config
+    ) throws Exception {
+        return config.getAuthenticationManager();
     }
+
+
 }
