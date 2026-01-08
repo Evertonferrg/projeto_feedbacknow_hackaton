@@ -5,6 +5,6 @@ import jakarta.validation.constraints.Size;
 
 public record SentimentoRequest(
         @NotBlank(message = "A reclamação, sugestão ou elogios é obrigatória")
-        @Size(min = 5, max = 500, message = "A informação deve ter entre 5 e 500 caracteres")
+        @Size(min = 4, max = 500, message = "A informação deve ter entre 4 e 500 caracteres")
         String comentario
 ) {}
