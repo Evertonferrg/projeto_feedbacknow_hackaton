@@ -30,32 +30,37 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
-            FilterChain filterChain) throws ServletException, IOException {
+            FilterChain filterChain
+    ) throws ServletException, IOException {
 
-        String header = request.getHeader("Authorization");
+        // 🔹 Extrai o header Authorization
+        String authHeader = request.getHeader("Authorization");
 
-        if (header != null && header.startsWith("Bearer ")) {
-            String token = header.substring(7);
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
 
+            // 🔹 Remove "Bearer "
+            String token = authHeader.substring(7);
+
+            // 🔹 Valida o token
             if (jwUtil.valido(token)) {
-               String role = jwUtil.getSubject(token);
 
-               //cria autenticacao
+                // 🔹 ESSE TRECHO QUE VOCÊ PERGUNTOU 👇
+                String username = jwUtil.getSubject(token);
+
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
-                                role,
+                                username,
                                 null,
-                                List.of(new SimpleGrantedAuthority("ROLE_" + role))
+                                Collections.emptyList()
                         );
 
-                authentication.setDetails(
-                        new WebAuthenticationDetailsSource().buildDetails(request)
-                );
-
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                SecurityContextHolder
+                        .getContext()
+                        .setAuthentication(authentication);
             }
         }
 
+        // continua a cadeia de filtros
         filterChain.doFilter(request, response);
     }
 }

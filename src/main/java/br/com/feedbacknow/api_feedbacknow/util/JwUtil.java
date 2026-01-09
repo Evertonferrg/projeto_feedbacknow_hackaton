@@ -24,9 +24,9 @@ public class JwUtil {
     }
 
 
-    public String gerarToken(String role) {
+    public String gerarToken(String username) {
         return Jwts.builder()
-                .setSubject(role)
+                .setSubject(username)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(key, SignatureAlgorithm.HS256)
