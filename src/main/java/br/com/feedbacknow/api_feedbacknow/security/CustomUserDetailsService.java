@@ -1,13 +1,12 @@
 package br.com.feedbacknow.api_feedbacknow.security;
 
 
-import br.com.feedbacknow.api_feedbacknow.domain.User;
+import br.com.feedbacknow.api_feedbacknow.domain.User; // Sua entidade
 import br.com.feedbacknow.api_feedbacknow.repository.UserRepository;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import br.com.feedbacknow.api_feedbacknow.domain.User;
 import org.springframework.stereotype.Service;
 
 import java.util.stream.Collectors;
@@ -22,25 +21,18 @@ public class CustomUserDetailsService implements UserDetailsService {
     }
 
     @Override
-    public UserDetails loadUserByUsername(String username)
-            throws UsernameNotFoundException {
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() ->
-                        new UsernameNotFoundException("Usuário não encontrado"));
+        // 1. Busca o usuário direto no seu banco
+        User user = userRepository.findByUsername(username);
 
-        return new org.springframework.security.core.userdetails.User(
-                user.getUsername(),
-                user.getPassword(),
-                user.isEnabled(),
-                true,
-                true,
-                true,
-                user.getRoles()
-                        .stream()
-                        .map(role ->
-                                new SimpleGrantedAuthority("ROLE_" + role.getName()))
-                        .collect(Collectors.toList())
-        );
+        // 2. Se não existir, lança erro
+        if (user == null) {
+            throw new UsernameNotFoundException("Usuário não encontrado: " + username);
+        }
+
+        // 3. RETORNE O SEU USER DIRETAMENTE
+        // O Spring Security aceita isso porque sua classe User implementa UserDetails
+        return user;
     }
 }

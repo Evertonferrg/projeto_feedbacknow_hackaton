@@ -1,7 +1,9 @@
 package br.com.feedbacknow.api_feedbacknow.config;
 
+import br.com.feedbacknow.api_feedbacknow.infra.security.SecurityFilter;
 import br.com.feedbacknow.api_feedbacknow.security.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -27,6 +29,9 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtFilter;
+
+    @Autowired
+    SecurityFilter securityFilter;
 
     public SecurityConfig(JwtAuthenticationFilter jwtFilter){
         this.jwtFilter = jwtFilter;
@@ -101,6 +106,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/health",
                                 "/auth/login",
+                                "/auth/register",
                                 "/webhook/**",
                                 "/sentiment/**",
                                 "/sentiments/**",
@@ -121,7 +127,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
 
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class);
 
 
         return http.build();
